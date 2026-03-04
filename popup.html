@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>YouTube WiFi Quality</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0e0e10;
+      --surface: #1a1a1e;
+      --border: #2e2e36;
+      --accent: #ff3d3d;
+      --accent2: #4ade80;
+      --text: #f0f0f0;
+      --muted: #888;
+      --mono: 'Space Mono', monospace;
+      --sans: 'DM Sans', sans-serif;
+    }
+
+    body {
+      width: 360px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      overflow-x: hidden;
+    }
+
+    .header {
+      padding: 16px 20px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface);
+    }
+    .logo {
+      width: 34px; height: 34px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+    .header-text h1 {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+    .header-text p { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .status-bar {
+      padding: 10px 20px;
+      background: #111114;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .wifi-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+      flex-shrink: 0;
+      transition: background 0.2s, box-shadow 0.2s;
+    }
+    .wifi-dot.active  { background: var(--accent2); box-shadow: 0 0 6px var(--accent2); }
+    .wifi-dot.unknown { background: #f59e0b;        box-shadow: 0 0 6px #f59e0b; }
+
+    #ssidLive {
+      flex: 1;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 4px 0;
+      outline: none;
+    }
+    #ssidLive::placeholder { color: var(--muted); }
+    #ssidLive:focus { border-bottom-color: #555; }
+
+    .quality-badge {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: var(--border);
+      color: var(--text);
+      flex-shrink: 0;
+      transition: all 0.2s;
+    }
+    .quality-badge.hd { background: rgba(255,61,61,0.2); color: var(--accent); border: 1px solid rgba(255,61,61,0.3); }
+    .quality-badge.sd { background: rgba(74,222,128,0.15); color: var(--accent2); border: 1px solid rgba(74,222,128,0.3); }
+
+    .content { padding: 14px 20px; }
+
+    .section-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .rules-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+      max-height: 160px;
+      overflow-y: auto;
+    }
+    .rules-list::-webkit-scrollbar { width: 3px; }
+    .rules-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .rule-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      transition: border-color 0.15s;
+    }
+    .rule-item:hover { border-color: #444; }
+    .rule-item.active-rule { border-color: rgba(74,222,128,0.4); background: rgba(74,222,128,0.04); }
+
+    .rule-ssid {
+      flex: 1;
+      font-family: var(--mono);
+      font-size: 11px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .rule-quality {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+    .rule-quality.hd { color: var(--accent);  background: rgba(255,61,61,0.15); }
+    .rule-quality.sd { color: var(--accent2); background: rgba(74,222,128,0.1); }
+
+    .rule-delete {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 13px;
+      flex-shrink: 0;
+      padding: 2px 4px;
+      transition: color 0.15s;
+    }
+    .rule-delete:hover { color: var(--accent); }
+
+    .no-rules {
+      text-align: center;
+      padding: 18px;
+      color: var(--muted);
+      font-size: 11px;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      margin-bottom: 14px;
+    }
+
+    .add-rule {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .add-rule-row { display: flex; gap: 8px; }
+
+    input#ssidInput {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 8px 10px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input#ssidInput:focus { border-color: #555; }
+    input#ssidInput::placeholder { color: var(--muted); }
+
+    .quality-toggle {
+      display: flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .quality-toggle button {
+      padding: 8px 11px;
+      background: none;
+      border: none;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--muted);
+      transition: all 0.15s;
+    }
+    .quality-toggle button.active-1080 { background: rgba(255,61,61,0.2);   color: var(--accent); }
+    .quality-toggle button.active-480  { background: rgba(74,222,128,0.15); color: var(--accent2); }
+
+    #btnAdd {
+      width: 100%;
+      padding: 9px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.4px;
+      transition: opacity 0.15s;
+    }
+    #btnAdd:hover  { opacity: 0.88; }
+    #btnAdd:active { opacity: 0.72; }
+
+    .apply-section {
+      padding: 12px 20px 16px;
+      border-top: 1px solid var(--border);
+    }
+    #applyBtn {
+      width: 100%;
+      padding: 11px;
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.4px;
+      transition: all 0.15s;
+    }
+    #applyBtn:hover { border-color: #555; background: var(--surface); }
+
+    .toast {
+      position: fixed;
+      bottom: 12px; left: 50%;
+      transform: translateX(-50%) translateY(30px);
+      background: #222;
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 10px;
+      padding: 7px 16px;
+      border-radius: 20px;
+      opacity: 0;
+      transition: all 0.25s;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 999;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="logo">📶</div>
+    <div class="header-text">
+      <h1>YT WIFI QUALITY</h1>
+      <p>Auto-sets YouTube resolution by network</p>
+    </div>
+  </div>
+
+  <div class="status-bar">
+    <div class="wifi-dot" id="wifiDot"></div>
+    <input id="ssidLive" type="text" placeholder="Type your current WiFi name…" autocomplete="off" spellcheck="false"/>
+    <span class="quality-badge" id="qualityBadge">—</span>
+  </div>
+
+  <div class="content">
+    <div class="section-label">Network Rules</div>
+    <div class="rules-list" id="rulesList"></div>
+
+    <div class="add-rule">
+      <div class="add-rule-row">
+        <input id="ssidInput" type="text" placeholder="WiFi name (SSID)" autocomplete="off" spellcheck="false"/>
+        <div class="quality-toggle">
+          <button id="btn1080" class="active-1080">1080p</button>
+          <button id="btn480">480p</button>
+        </div>
+      </div>
+      <button id="btnAdd">+ Add Rule</button>
+    </div>
+  </div>
+
+  <div class="apply-section">
+    <button id="applyBtn">▶ Apply to Current YouTube Tab</button>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
