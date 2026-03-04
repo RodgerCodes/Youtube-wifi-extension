@@ -7,12 +7,7 @@ Automatically sets YouTube video quality based on your WiFi network name.
 - Unknown networks default to **480p**
 - Click "Apply to Current YouTube Tab" to enforce quality on the current video
 
-## Installation
 
-1. Open Chrome and go to `chrome://extensions`
-2. Enable **Developer Mode** (top right toggle)
-3. Click **"Load unpacked"**
-4. Select this folder (`youtube-wifi-extension`)
 
 ## Usage
 
